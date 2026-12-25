@@ -20,7 +20,7 @@ python -m pip install -r python/requirements-metal.txt
 bash scripts/verify.sh -DSLIE_METAL=ON
 ```
 
-The [workflow](.github/workflows/ci.yml) runs portable checks on Linux and macOS. Native tests use generated fixtures. The host simulation exercises discrete GPU scheduling without a GPU. NumPy tests run on both platforms. MLX tests need the optional environment. Node runs the dashboard and debugger replay checks. The score check recomputes benchmark totals without downloading a model.
+The [workflow](.github/workflows/ci.yml) runs portable checks on Linux and macOS 15 Intel. For Apple Silicon, select `macos-15` when starting a manual run. Native tests use generated fixtures. The host simulation exercises discrete GPU scheduling without a GPU. NumPy tests run on both platforms. MLX tests need the optional environment. Node runs the dashboard and debugger replay checks. The score check recomputes benchmark totals without downloading a model.
 
 CMake discovers extra integrations when model files and reference libraries are already present at configuration time. To use the checkpoint from the [quick start](README.md#build-and-inspect), place it at `models/qwen.gguf`, configure again and run `ctest --test-dir build -N` to list the available tests. Device and model tests are separate from the portable release checks.
 

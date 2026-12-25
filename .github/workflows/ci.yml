@@ -4,6 +4,14 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: macOS architecture for the portable suite
+        type: choice
+        options:
+          - macos-15-intel
+          - macos-15
+        default: macos-15-intel
 
 permissions:
   contents: read
@@ -17,7 +25,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15]
+        os:
+          - ubuntu-24.04
+          - ${{ inputs.macos_runner || 'macos-15-intel' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
