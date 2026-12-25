@@ -1,3 +1,4 @@
+#include "parse_float.hpp"
 #include <algorithm>
 #include "slie/sequence.hpp"
 #include "slie/loss.hpp"
@@ -181,10 +182,8 @@ static void gate_adapter(char** argv) {
     const auto& h=source->head();
     if (!h.signed_margin() || h.gate()) throw invalid_argument("expected ungated signed adapter");
     auto token=number(argv[5]);
-    string_view text=argv[6];
-    float minimum{};
-    auto [ptr,ec]=from_chars(text.data(),text.data()+text.size(),minimum);
-    if (token>=h.output() || ec!=errc{} || ptr!=text.data()+text.size())
+    const float minimum = slie::detail::parse_float(argv[6]);
+    if (token >= h.output())
         throw invalid_argument("invalid token or activation minimum");
     slie::LoRA gated(h.input(),h.output(),h.rank(),h.alpha(),h.weights(),slie::LoRA::Mode::SignedMargin,
                      slie::LoRA::Gate{uint32_t(token),minimum});

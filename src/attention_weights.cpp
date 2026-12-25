@@ -1,3 +1,5 @@
+#include "parse_float.hpp"
+#include <type_traits>
 // Local training bridge. Dump decoded tensors or apply validated attention deltas.
 #include "slie/merge.hpp"
 #include <algorithm>
@@ -44,12 +46,16 @@ template<class T> T number(std::istream& input) {
     std::string token;
     if (!(input>>std::setw(64)>>token) || token.size()==64)
         throw std::invalid_argument("missing or oversized edit value");
-    T value{};
-    const auto end=token.data()+token.size();
-    const auto result=std::from_chars(token.data(),end,value);
-    if (result.ec!=std::errc{} || result.ptr!=end)
-        throw std::invalid_argument("invalid numeric edit value");
-    return value;
+    if constexpr (std::is_same_v<T, float>) {
+        return slie::detail::parse_float(token);
+    } else {
+        T value{};
+        const auto end=token.data()+token.size();
+        const auto result=std::from_chars(token.data(),end,value);
+        if (result.ec!=std::errc{} || result.ptr!=end)
+            throw std::invalid_argument("invalid numeric edit value");
+        return value;
+    }
 }
 }
 

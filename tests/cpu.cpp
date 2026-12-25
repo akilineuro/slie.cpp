@@ -1,3 +1,4 @@
+#include "../src/parse_float.hpp"
 #include "slie/sampling.hpp"
 #include "slie/cpu.hpp"
 #include "../src/swiglu.hpp"
@@ -72,6 +73,13 @@ static void check_parallel_rows() {
 
 int main() {
     check_parallel_rows();
+    using slie::detail::parse_float;
+    if (parse_float("-1.25e+2") != -125.f || parse_float(".5") != .5f ||
+        parse_float("0e5") != 0.f || !std::signbit(parse_float("-0")))
+        throw std::runtime_error("incorrect decimal parsing");
+    for (auto token : {"", " 1", "+1", "2 ", "1x", "1.2.3", "0x1", "1e", "NaN",
+                       "-inf", "1e+100", "1e-100", "1,25"})
+        rejects([&] { parse_float(token); });
     check_swiglu();
     slie::Sampler greedy, a(0.8,71), b(0.8,71);
     const Vec scores{1,4,4,-7};
