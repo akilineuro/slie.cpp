@@ -5,8 +5,11 @@
 #include <cstdlib>
 #include <deque>
 #include <future>
+#include <mutex>
+#include <stdexcept>
 #include <string_view>
 #include <thread>
+#include <vector>
 
 namespace slie::cpu {
 std::size_t thread_count() {
@@ -28,24 +31,47 @@ std::size_t thread_count() {
 namespace {
 class Pool {
     std::mutex mutex_;
-    std::condition_variable_any ready_;
+    std::condition_variable ready_;
+    bool stopping_ = false;
     std::deque<std::packaged_task<void()>> queue_;
-    std::vector<std::jthread> workers_;
-public:
-    Pool() {
-        for (std::size_t i=1; i<thread_count(); ++i) {
-            workers_.emplace_back([this](std::stop_token stop) {
-                for (;;) {
-                    std::unique_lock lock(mutex_);
-                    if (!ready_.wait(lock,stop,[&]{return !queue_.empty();})) return;
-                    auto work=std::move(queue_.front());
-                    queue_.pop_front();
-                    lock.unlock();
-                    work();
-                }
-            });
+    std::vector<std::thread> workers_;
+
+    void run() {
+        for (;;) {
+            std::unique_lock lock(mutex_);
+            ready_.wait(lock, [this] { return stopping_ || !queue_.empty(); });
+            if (queue_.empty()) return;
+            auto work = std::move(queue_.front());
+            queue_.pop_front();
+            lock.unlock();
+            work();
         }
     }
+
+    void shutdown() noexcept {
+        {
+            std::lock_guard lock(mutex_);
+            stopping_ = true;
+        }
+        ready_.notify_all();
+        for (auto& worker : workers_) worker.join();
+    }
+
+public:
+    Pool() {
+        const auto count = thread_count() - 1;
+        workers_.reserve(count);
+        try {
+            for (std::size_t i = 0; i < count; ++i)
+                workers_.emplace_back(&Pool::run, this);
+        } catch (...) {
+            // A partially constructed pool has no destructor to join its threads.
+            shutdown();
+            throw;
+        }
+    }
+    ~Pool() { shutdown(); }
+
     std::future<void> submit(std::packaged_task<void()> work) {
         auto done=work.get_future();
         {

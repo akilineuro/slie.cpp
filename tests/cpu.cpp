@@ -1,6 +1,8 @@
 #include "slie/sampling.hpp"
 #include "slie/cpu.hpp"
 #include "../src/swiglu.hpp"
+#include "../src/parallel.hpp"
+#include <vector>
 #include <cmath>
 #include <bit>
 #include <algorithm>
@@ -47,7 +49,29 @@ static void check_swiglu() {
     }
 }
 
+static void check_parallel_rows() {
+    const auto n = thread_count() * 3;
+    std::vector<int> visits(n);
+    const auto failing = thread_count() > 1 ? 3u : 0u;
+    rejects([&] {
+        parallel_rows(n, [&](std::size_t first, std::size_t last) {
+            if (first == failing) throw std::invalid_argument("worker failure");
+            for (auto i = first; i < last; ++i) ++visits[i];
+        });
+    });
+    // All surviving jobs must finish before the caller catches the exception.
+    for (std::size_t i = 0; i < n; ++i)
+        if (visits[i] != int(i < failing || i >= failing + 3))
+            throw std::runtime_error("unfinished worker after exception");
+    parallel_rows(n, [&](std::size_t first, std::size_t last) {
+        for (auto i = first; i < last; ++i) visits[i] = 1;
+    });
+    if (std::count(visits.begin(), visits.end(), 1) != static_cast<std::ptrdiff_t>(n))
+        throw std::runtime_error("pool reuse failed");
+}
+
 int main() {
+    check_parallel_rows();
     check_swiglu();
     slie::Sampler greedy, a(0.8,71), b(0.8,71);
     const Vec scores{1,4,4,-7};
