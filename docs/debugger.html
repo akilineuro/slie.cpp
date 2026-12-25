@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLIE.cpp · Neural debugger</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#18213b;font:16px/1.5 system-ui,sans-serif}
+header{background:#17203a;color:white;padding:17px max(5%,(100% - 960px)/2);font-weight:650}
+main{max-width:1000px;margin:28px auto;padding:0 20px}h1{font-size:clamp(27px,4vw,38px);letter-spacing:-.04em;margin:8px 0}h2{font-size:19px;letter-spacing:-.02em;margin:0 0 10px}
+p{margin:6px 0 15px;color:#55617b}article,details{background:white;border:1px solid #dce2ee;border-radius:16px;padding:21px;margin:16px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid article{margin:0}code{display:block;background:#edf1fb;font:15px/1.6 ui-monospace,monospace;padding:12px;white-space:pre-wrap;border-radius:9px}
+button,select,label{font:inherit;border:1px solid #d1d9ea;border-radius:8px;background:white;color:inherit;padding:7px 11px;cursor:pointer}
+label:has(:checked){background:#ebebff;border-color:#6762cf}input{accent-color:#5149bc}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+small{color:#61708d}.score{font-size:34px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.good{color:#007260}.bad{color:#b53042}.track{height:12px;border-radius:7px;background:linear-gradient(to right,#f9e5e7 49.8%,#64728e 49.8% 50.2%,#d9f4ed 50.2%);position:relative;margin:12px 0}
+#marker{position:absolute;top:-4px;height:20px;width:5px;transform:translateX(-50%);background:#1a2542;border-radius:8px}
+#legend{display:flex;justify-content:space-between}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:7px;text-align:right;border-bottom:1px solid #ebeef6}td:first-child,th:first-child{text-align:left}summary{font-weight:650;cursor:pointer}
+@media(max-width:660px){.grid{grid-template-columns:1fr}article{padding:16px}main{padding:0 12px}}
+</style>
+<header>SLIE.cpp　 /　 Neural debugger</header>
+<main>
+<small>QWEN2.5-CODER 0.5B　 ·　 METAL　 ·　 INT4 KV　 ·　 OFFLINE REPLAY</small>
+<h1>Where did “folders” go?</h1>
+<div class="row"><span>Training seed</span><select aria-label="Training seed" id="seed"><option>101</option><option>202</option></select></div>
+<article><h2>The seventh token</h2>
+<p>Return folders plus books. Multiply the result by 3 after combining them.</p>
+<code>return 3 * (books +<b id="next"></b></code>
+<p>Both failed updates continued with a space and repeated multiplication. Each replay holds the preceding six tokens fixed.</p>
+<h2>Final block · Feed-forward adapter</h2>
+<p>Toggle the four appended components. All 16 combinations were measured on the model. The parent’s 24 components remain active.</p>
+<div class="row" id="switches"></div><div aria-live="polite">
+<div id="gap" class="score"></div><div class="track"><span id="marker"></span></div>
+<small id="legend"><span>← Space wins</span><span>Folders wins →</span></small></div>
+<div class="row"><button id="parent">Parent only</button><button id="failed">Failed update</button><button id="minimal">Smallest failing set</button></div>
+</article>
+<div class="grid"><article><h2>One-column repair</h2><p id="edit"></p><code id="answer"></code><small>Actual free generation from the original prompt. The preceding six tokens were not supplied.</small></article>
+<article><h2>Retention check</h2><p id="loss" class="bad"></p><b class="good">Isolated test · 255 / 255 unchanged</b><p>Only the exact verified prompt selected the repair. Other requests used the parent. No global release.</p></article></div>
+<details><summary>Inspect all 49 checkpoints before the adapter</summary>
+<p>Parent and child produced the same two projected scores at every checkpoint. Each number is the logit for “ folders” minus the logit for a space. Intermediate projections are diagnostic readings, not final decisions.</p>
+<table><thead><tr><th>Layer (zero-based)</th><th>After attention</th><th>After FFN</th></tr></thead><tbody id="layers"></tbody></table></details>
+<small>Fixed synthetic example · These controls replay measured scores and never modify the model. Component numbers refer to this adapter’s factorization.</small>
+</main>
+<script>
+const data={"101": {"gaps": [8.989160537719727, 5.684084892272949, 8.681920051574707, 5.376132965087891, 3.037761688232422, -0.2711963653564453, 2.729522705078125, -0.5795822143554688, 8.725979804992676, 5.420379638671875, 8.418657302856445, 5.112373352050781, 2.773834228515625, -0.5352611541748047, 2.4655609130859375, -0.8436603546142578], "column": 26, "percent": 75.0, "repaired": 0.6452426910400391, "answer": "(books + folders) * 3", "layers": [-105.21136283874512, -87.93085479736328, -14.09384822845459, -7.2471678256988525, -7.918132781982422, -5.11009818315506, 1.4753999710083008, 1.2260339260101318, 5.758410334587097, 8.59734296798706, 12.191399097442627, 11.702491283416748, 18.893107891082764, 15.717826843261719, 14.042650938034058, 13.39475703239441, 12.408541202545166, 14.909552574157715, 12.853499412536621, 11.44905948638916, 11.626898288726807, 10.738708853721619, 12.15958285331726, 9.345263063907623, 5.851988673210144, 7.089084506034851, 6.497514307498932, 7.09463894367218, 7.096533417701721, 7.240126252174377, 9.029139399528503, 9.690156102180481, 7.618226647377014, 10.2589750289917, 7.85129451751709, 6.6145853996276855, 8.372497320175171, 5.616523742675781, 5.3698201179504395, 5.312157869338989, 1.2328119277954102, 9.389685153961182, 8.585847854614258, 13.548575401306152, 12.116030216217041, 13.10036849975586, 12.307205200195312, 13.563825607299805, 9.146461486816406], "losses": 2}, "202": {"gaps": [8.989160537719727, 7.131135940551758, 2.816812515258789, 0.9549198150634766, 7.477384567260742, 5.617517471313477, 1.2990913391113281, -0.5633258819580078, 9.246195793151855, 7.387386322021484, 3.0710620880126953, 1.2083492279052734, 7.733648300170898, 5.873019218444824, 1.5526847839355469, -0.31052207946777344], "column": 25, "percent": 87.5, "repaired": 0.4628257751464844, "answer": "3 * (books + folders)", "layers": [-105.21136283874512, -87.93085479736328, -14.09384822845459, -7.2471678256988525, -7.918132781982422, -5.11009818315506, 1.4753999710083008, 1.2260339260101318, 5.758410334587097, 8.59734296798706, 12.191399097442627, 11.702491283416748, 18.893107891082764, 15.717826843261719, 14.042650938034058, 13.39475703239441, 12.408541202545166, 14.909552574157715, 12.853499412536621, 11.44905948638916, 11.626898288726807, 10.738708853721619, 12.15958285331726, 9.345263063907623, 5.851988673210144, 7.089084506034851, 6.497514307498932, 7.09463894367218, 7.096533417701721, 7.240126252174377, 9.029139399528503, 9.690156102180481, 7.618226647377014, 10.2589750289917, 7.85129451751709, 6.6145853996276855, 8.372497320175171, 5.616523742675781, 5.3698201179504395, 5.312157869338989, 1.2328119277954102, 9.389685153961182, 8.585847854614258, 13.548575401306152, 12.116030216217041, 13.10036849975586, 12.307205200195312, 13.563825607299805, 9.146461486816406], "losses": 1}}, el=id=>document.getElementById(id)
+const boxes=Array.from({length:4},(_,i)=>{
+ const label=document.createElement('label'), box=document.createElement('input')
+ box.type='checkbox'; box.onchange=show;label.append(box,' '+(24+i));el('switches').append(label);return box
+})
+const selected=()=>data[el('seed').value]
+function show(){
+ const mask=boxes.reduce((s,b,i)=>s+(b.checked?1<<i:0),0), g=selected().gaps[mask]
+ el('next').textContent=g>0?' folders':' ␠'
+ el('gap').textContent=(g>0?'+':'')+g.toFixed(3)+' logits'
+ el('gap').className='score '+(g>0?'good':'bad')
+ el('marker').style.left=(50+g*4.8)+'%'
+}
+function setMask(mask){boxes.forEach((b,i)=>b.checked=!!(mask&(1<<i)));show()}
+function refresh(){
+ const v=selected()
+ el('edit').textContent='Keep '+v.percent+'% of column '+v.column+'. At the fixed prefix the margin becomes +'+v.repaired.toFixed(3)+' logits.'
+ el('answer').textContent='return '+v.answer
+ el('loss').textContent='Global application lost '+v.losses+' previously correct '+(v.losses===1?'answer':'answers')+' versus the parent.'
+ el('layers').innerHTML='<tr><td>Embedding</td><td>—</td><td>'+v.layers[0].toFixed(3)+'</td></tr>'+Array.from({length:24},(_,i)=>'<tr><td>'+i+'</td><td>'+v.layers[2*i+1].toFixed(3)+'</td><td>'+v.layers[2*i+2].toFixed(3)+'</td></tr>').join('')
+ setMask(15)
+}
+el('seed').onchange=refresh;el('failed').onclick=()=>setMask(15);el('parent').onclick=()=>setMask(0)
+el('minimal').onclick=()=>{const bits=i=>i.toString(2).split('1').length-1;setMask(selected().gaps.map((g,i)=>i).filter(i=>selected().gaps[i]<0).sort((a,b)=>bits(a)-bits(b))[0])}
+refresh()
+</script></html>

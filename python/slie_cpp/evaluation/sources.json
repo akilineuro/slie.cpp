@@ -1,0 +1,87 @@
+{
+  "abstract_algebra": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=cais%2Fmmlu&config=abstract_algebra&split=test",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "sha256": "728f03f0dc727b82202bb29fbad5c158738337d102facb6d90827fdbb984f7a1"
+  },
+  "arc": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=allenai%2Fai2_arc&config=ARC-Challenge&split=test",
+    "revision": "210d026faf9955653af8916fad021475a3f00453",
+    "sha256": "0f7bc45198f329969b0fabe8921531fcf8f8bc1694fb1bd8c0b92ec1c198617d"
+  },
+  "college_computer_science": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=cais%2Fmmlu&config=college_computer_science&split=test",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "sha256": "139fe7047c74353780deb6eec313774cf868fc68e4d32a1d46bbbdced31564f1"
+  },
+  "commonsense": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=tau%2Fcommonsense_qa&config=default&split=validation",
+    "revision": "94630fe30dad47192a8546eb75f094926d47e155",
+    "sha256": "45868bb6e3a140c80326a811a9dcb5e94066614ebb4f14ad4d7a6269a4893e9d"
+  },
+  "formal_logic": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=cais%2Fmmlu&config=formal_logic&split=test",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "sha256": "c647918eb148bb3b5a94c4960e0943c4d1d7a6d29f57b979cb0ebcc2b501abb4"
+  },
+  "high_school_biology": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=cais%2Fmmlu&config=high_school_biology&split=test",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "sha256": "54e24e90dd5b190a8e625432167dc8cb43da02daaef0e4da24d54a496e625604"
+  },
+  "high_school_computer_science": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=cais%2Fmmlu&config=high_school_computer_science&split=test",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "sha256": "ac0960dacedafad963322fef38b0260144e0f667a56342a85eb57a81b73368bc"
+  },
+  "high_school_geography": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=cais%2Fmmlu&config=high_school_geography&split=test",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "sha256": "88c908d7cbcb9bceeeae755e8f344fc8a6aa1c7edde7d20bdc0f170237f4d17e"
+  },
+  "high_school_mathematics": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=cais%2Fmmlu&config=high_school_mathematics&split=test",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "sha256": "edc190159bb5e39415600628b6af6fc3137bea3a7bc06337cf77f8e82129237d"
+  },
+  "high_school_microeconomics": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=cais%2Fmmlu&config=high_school_microeconomics&split=test",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "sha256": "2b6fbeef9f1bbe7d397380a3cf5089abb492e382fa2977d8fb548a3a3cae2803"
+  },
+  "high_school_physics": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=cais%2Fmmlu&config=high_school_physics&split=test",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "sha256": "e817e3066787308f42f5e4501b913962644a0eb8bfc3f2424dc76ddea95aadb9"
+  },
+  "high_school_psychology": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=cais%2Fmmlu&config=high_school_psychology&split=test",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "sha256": "d5be5ea0ed51ceb9a25578fa63368e4396f183bd97f849170cab5feccd531a9e"
+  },
+  "high_school_world_history": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=cais%2Fmmlu&config=high_school_world_history&split=test",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "sha256": "85e5ca58cc03efc1bcee6d675354d715f32d5f76b79de8caf21ee2265513d964"
+  },
+  "openbook": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=allenai%2Fopenbookqa&config=main&split=test",
+    "revision": "388097ea7776314e93a529163e0fea805b8a6454",
+    "sha256": "1071bf2b36fc56023010201f942d1f5b6c54c17aa8c817087fbf466bbe95ffb4"
+  },
+  "philosophy": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=cais%2Fmmlu&config=philosophy&split=test",
+    "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+    "sha256": "74e45af1cd12c05cc398682cee840d0363beb313c55933428aedd44cc21c5843"
+  },
+  "trivia": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=mandarjoshi%2Ftrivia_qa&config=rc.nocontext&split=validation",
+    "revision": "0f7faf33a3908546c6fd5b73a660e0f8ff173c2f",
+    "sha256": "0d949db4ce6f9822c4d78cb1b89b3daef43cde21e022ba6c231abe30da9dbba1"
+  },
+  "winogrande": {
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=allenai%2Fwinogrande&config=winogrande_xl&split=validation",
+    "revision": "01e74176c63542e6b0bcb004dcdea22d94fb67b5",
+    "sha256": "b721126e630a34e8ebe4c7423e927a4d4d383e89b4145cb1652c57034532df89"
+  }
+}

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLIE.cpp · Checkpoint evaluation</title>
+<style>
+:root{--ink:#132e39;--teal:#006961;--line:#dae4e2;--red:#ac3926;--muted:#536670}
+*{box-sizing:border-box}body{margin:0;background:#f4f7f6;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,system-ui}
+main{max-width:1220px;width:94%;margin:auto;padding:36px 0 56px}h1{font-size:clamp(27px,4vw,44px);line-height:1.1;margin:12px 0}
+h2{font-size:21px;margin:26px 0 10px}p{margin:8px 0;color:var(--muted);max-width:90ch}
+header{display:flex;justify-content:space-between;text-transform:uppercase;letter-spacing:.11em;font-size:12px;font-weight:700;color:var(--teal)}
+section,.sheet,article{background:white;border:1px solid var(--line);border-radius:12px}
+.sheet{overflow:auto}table{border-collapse:collapse;text-align:right;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+td,th{padding:10px 13px;border-bottom:1px solid var(--line)}th{background:#e8efed;font-size:13px}
+td:first-child,th:first-child{text-align:left;font-weight:600}tbody tr:hover,.active{background:#ebf7f3}
+button,input,select{font:inherit;color:var(--ink);padding:8px 10px;background:white;border:1px solid #baccc9;border-radius:7px}
+button,select{cursor:pointer}td button{font-weight:650;background:none;padding:0;border:0;color:var(--teal);text-decoration:underline}
+.filters{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:16px 0}label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+section{padding:14px}strong{display:block;font-size:24px;color:var(--teal)}.loss,.loss strong{color:var(--red)}.gain{color:var(--teal)}
+article{margin:10px 0;padding:16px;border-left:4px solid #b1c9c6}article.loss{border-left-color:var(--red)}article.gain{border-left-color:var(--teal)}
+pre{font:14px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.answer{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px}.answer div{background:#f4f7f6;padding:10px;color:var(--ink);overflow-wrap:anywhere;white-space:pre-wrap}
+small{font-size:13px;color:var(--muted)}#more[hidden]{display:none}
+</style>
+<main>
+<header><span>SLIE.cpp / Evaluation</span><span>Qwen2.5-Coder 0.5B · FP32 KV</span></header>
+<h1>What changed after learning?</h1>
+<p>Counts show correct responses, plain / shared. The shared run adds a 2,048-token catalog. Each column uses the same questions across checkpoints. Click a model to inspect its answers.</p>
+<h2>Checkpoint comparison</h2>
+<div class="sheet"><table id="summary"></table></div>
+<p>Public choice is a sample of five benchmarks. “Both orders” counts questions answered correctly before and after moving every option one place. These 64 are repeats. An A-only response scores <b id="always"></b> on this panel.</p>
+<p id="explain"></p>
+<h2>Inspect individual changes</h2>
+<div class="filters">
+<label>Checkpoint<select id="model"></select></label>
+<label>Comparison<select id="context"><option value="plain">Original → edited · plain</option><option value="shared">Original → edited · shared</option><option value="prefix">Plain → shared · same model</option></select></label>
+<label>Field<select id="field"></select></label>
+<label>Outcome<select id="outcome"><option>All</option><option>Lost</option><option>Gained</option><option>Changed output</option><option>Both wrong</option><option>Both right</option><option>Invalid letter</option></select></label>
+<label>Search<input id="search" placeholder="e.g. Pacers"></label></div>
+<div id="metrics"></div>
+<p>Exact first-letter scoring counts an invalid first token as wrong. Written answers use the local scoring rules. The answer key is displayed only for offline review.</p>
+<div id="items"></div><button id="more">Show more</button>
+</main>
+<script>
+const data=__SLIE_DATA__;
+const $=s=>document.getElementById(s);
+function add(parent,tag,text,cls=''){const el=document.createElement(tag);el.textContent=text;el.className=cls;parent.append(el);return el}
+const columns={public:'Public choice',mmlu:'MMLU',arc:'ARC-C',winogrande:'WinoGrande',commonsense:'CommonsenseQA',openbook:'OpenBookQA',trivia:'TriviaQA',short:'Short answers',source:'Python',order:'Both orders'};
+if(data.scores.original.plain.suffix){
+ columns.suffix='Wino likelihood';
+ $('explain').textContent='Wino likelihood compares how probable the same sentence ending is after inserting each option. This separate diagnostic uses no answer letters. Select WinoGrande to inspect each preference.';
+}
+const names=Object.keys(data.scores);
+const head=add($('summary'),'thead',''),tr=add(head,'tr',''),body=add($('summary'),'tbody','');
+add(tr,'th','Checkpoint');
+for(const [k,v] of Object.entries(columns))add(tr,'th',v+' / '+data.scores.original.plain[k].count);
+for(const name of names){
+ $('model').add(new Option(name,name));
+ const row=add(body,'tr','');row.dataset.name=name;
+ add(add(row,'td',''),'button',name).onclick=()=>{$('model').value=name;render()};
+ for(const k of Object.keys(columns)) add(row,'td',['plain','shared'].map(m=>data.scores[name][m][k][k==='order'?'both':'correct']).join(' / '));
+}
+$('model').value=names.includes('people')?'people':names.at(-1);
+$('always').textContent=data.cases.filter(c=>c.kind==='choice'&&c.suite!=='rotated'&&c.gold==='A').length+'/'+data.scores.original.plain.public.count;
+for(const [k,v] of Object.entries({all:'All original questions',...columns,rotated:'Rotated options'}))if(!['order','suffix'].includes(k))$('field').add(new Option(v,k));
+for(const suite of ['mmlu','short'])for(const field of new Set(data.cases.filter(c=>c.suite===suite).map(c=>c.field)))$('field').add(new Option(suite+' / '+field.replaceAll('_',' '),suite+'/'+field));
+let limit=20;
+function render(reset=true){
+ if(reset)limit=20;
+ const name=$('model').value,mode=$('context').value,byPrefix=mode==='prefix',field=$('field').value;
+ for(const tr of body.rows)tr.classList.toggle('active',tr.dataset.name===name);
+ const left=byPrefix?data.answers[name].plain:data.answers.original[mode],right=data.answers[name][byPrefix?'shared':mode];
+ const outcomes=$('outcome').value,q=$('search').value.toLowerCase();
+ let n=0,before=0,after=0,gain=0,lost=0,changed=0,invalid=0;
+ $('items').replaceChildren();
+ data.cases.forEach((c,i)=>{
+   if(!(field==='all'&&c.suite!=='rotated'||field==='public'&&c.kind==='choice'&&c.suite!=='rotated'||field===c.suite||field===c.suite+'/'+c.field))return;
+   const a=left[i],b=right[i];
+   if(![c.prompt,c.id,a.text,b.text,String(c.gold)].join(' ').toLowerCase().includes(q))return;
+   const flag=a.correct?(b.correct?'Both right':'Lost'):(b.correct?'Gained':'Both wrong');
+   const diff=String(a.ids)!==String(b.ids);
+   if(!(outcomes==='All'||outcomes===flag||outcomes==='Changed output'&&diff||outcomes==='Invalid letter'&&b.invalid))return;
+   n++;before+=a.correct;after+=b.correct;lost+=flag==='Lost';gain+=flag==='Gained';changed+=diff;invalid+=!!b.invalid;
+   if(n>limit)return;
+   const article=add($('items'),'article','',flag==='Lost'?'loss':flag==='Gained'?'gain':'');
+   add(article,'b',c.id+' · '+flag);
+   add(article,'pre',c.prompt);
+   if(a.likelihood&&b.likelihood){
+     const describe=r=>(r.winner||'tie')+' (log P for A minus B = '+(r.a-r.b).toFixed(3)+')';
+     add(article,'small','Likelihood preference   '+describe(a.likelihood)+' → '+describe(b.likelihood));
+   }
+   const answers=add(article,'div','','answer');
+   for(const [key,val] of [[byPrefix?'Plain':'Original',a.text],[byPrefix?'Shared':name,b.text],['Expected',Array.isArray(c.gold)?c.gold.join(' / '):c.gold]])add(answers,'div',key+'\n'+(val||'∅'));
+ });
+ $('metrics').replaceChildren();
+ for(const [key,val,cls] of [['Matching rows',n],['Correct',before+' → '+after],['Gained',gain],['Lost',lost,'loss'],['Output changed',changed],['Invalid letters',invalid]])add(add($('metrics'),'section',key,cls),'strong',val);
+ $('more').hidden=limit>=n;
+}
+for(const id of ['model','context','field','outcome','search'])$(id).oninput=()=>render();
+$('more').onclick=()=>{limit+=20;render(false)};render()
+</script></html>

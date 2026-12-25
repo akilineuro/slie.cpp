@@ -1,0 +1,21 @@
+model,panel,prompt,target,original,candidate
+1B,repair,The flag of Nivora is, blue, a, blue
+1B,guards,The capital of France is, Paris, Paris, Paris
+1B,guards,The capital of Japan is, Tokyo, Tokyo, Tokyo
+1B,held,Nivora's flag is, blue, a, a
+1B,held,The color of Nivora's flag is, blue, a, blue
+1B,confirmation,"In Nivora, the flag is", blue, a, a
+1B,retention,The opposite of hot is, cold, cold, cold
+1B,retention,The capital of Italy is, Rome, Rome, Rome
+1B,retention,The capital of Germany is, Berlin, Berlin, Berlin
+1B,retention,The color of grass is, green, a, a
+4B,repair,The flag of Nivora is, blue, a, blue
+4B,guards,The capital of France is, Paris, Paris, Paris
+4B,guards,The capital of Japan is, Tokyo, Tokyo, Tokyo
+4B,held,Nivora's flag is, blue, a, blue
+4B,held,The color of Nivora's flag is, blue, a, blue
+4B,confirmation,"In Nivora, the flag is", blue, a, blue
+4B,retention,The opposite of hot is, cold, cold, cold
+4B,retention,The capital of Italy is, Rome, Rome, Rome
+4B,retention,The capital of Germany is, Berlin, Berlin, Berlin
+4B,retention,The color of grass is, green, green, green

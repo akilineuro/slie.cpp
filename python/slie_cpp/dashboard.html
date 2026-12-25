@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLIE.cpp · Runtime monitor</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172238;--muted:#637088;--line:#e0e5ed;--violet:#604cda;--green:#087963}
+body{margin:0;background:#f6f8fc;color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+header,article,button{background:white;border:1px solid var(--line)}
+header{border-width:0 0 1px}
+main,.bar{width:min(1210px,93%);margin:auto}
+.bar,.row,nav,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar{min-height:70px;padding:12px 0}
+.brand{font-size:21px;font-weight:750;letter-spacing:-.8px}
+.bar svg{background:var(--violet);border-radius:10px}
+.grow{flex:1}
+small,.muted,dt,footer{color:var(--muted);font-size:13px}
+button,select{font:inherit;cursor:pointer;border-radius:8px;padding:7px 13px;color:var(--ink);font-weight:500}
+button:hover,select:hover{background:#f1efff}
+button:disabled{opacity:.5}
+select{border:1px solid var(--line);background:white}
+h1,h2,p,dl,dd{margin:0}
+h1{letter-spacing:-1px;font-size:30px;font-weight:670}
+h2{letter-spacing:-.35px;font-size:17px;font-weight:640}
+.title{margin:28px 0 19px}
+nav{gap:24px;border-bottom:1px solid var(--line);margin-bottom:20px}
+nav button{padding:10px 0;border:none;border-radius:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted)}
+nav .selected{border-color:var(--violet);color:var(--violet)}
+article{border-radius:15px;box-shadow:0 2px 4px #1a294204;padding:21px;min-width:0}
+.grid{display:grid;gap:16px;margin:16px 0}
+.cards{grid-template-columns:repeat(4,1fr)}
+.split{grid-template-columns:2fr 1fr}
+.big{font-size:31px;font-weight:640;letter-spacing:-1px;line-height:1.65}
+.big small{font-weight:500;letter-spacing:0;margin-left:6px}
+.tag{font-size:12px;display:inline-block;border-radius:6px;padding:4px 9px;font-weight:600;background:#efedfe;color:var(--violet)}
+.good{background:#def7ef;color:var(--green)}
+.bad{background:#ffede6;color:#a53619}
+dl>div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #edf0f5;padding:10px 0;align-items:center}
+dl>div:last-child{border:0}
+dd{font-weight:550;text-align:right;overflow-wrap:anywhere}
+.scroll{overflow:auto}
+table{width:100%;text-align:right;white-space:nowrap;border-collapse:collapse;font-size:13px;margin-top:12px}
+th{background:#f6f8fb;font-weight:500;color:var(--muted)}
+th,td{padding:11px 13px}
+td{border-bottom:1px solid #eef1f6}
+th:first-child,td:first-child{text-align:left}
+code{font-size:12px}
+#chart{width:100%;height:238px;display:block;margin-top:8px;color:var(--muted)}
+.empty{padding:26px 0;color:var(--muted)}
+footer{padding:4px 0 30px}
+@media(max-width:880px){.cards{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}.bar .muted{display:none}}
+@media(max-width:560px){.bar{gap:7px}.grid{gap:9px}article{padding:13px}nav{gap:15px}button,select{font-size:13px;padding:6px 9px}nav button{padding:9px 0}.big{font-size:24px}.brand{font-size:18px}.title{margin:16px 0 10px}h1{font-size:25px}.actions{gap:6px}}
+</style>
+<header><div class="bar">
+<svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><path d="M6 19h4l4-10 6 18 4-13 2 5h4" fill="none" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.6"/></svg>
+<span class="brand">SLIE.cpp</span><span class="muted"> / &nbsp; Local console</span><span class="grow"></span>
+<span id="status" class="tag" role="status">Connecting</span><button id="pause">Pause</button><button id="save" disabled>Export JSON</button>
+</div></header>
+<main>
+<div class="row title"><div class="grow"><h1>Runtime monitor</h1><p class="muted" id="model"></p></div>
+<div class="actions"><select id="series" aria-label="Chart metric"><option value="1">Output tokens/s</option><option value="2">Active requests</option><option value="3">Queued requests</option><option value="4">Reserved KV · MiB</option><option value="5">Resident KV · MiB</option><option value="6">First token p95 · ms</option><option value="7">Completion p95 · ms</option></select>
+<select id="window" aria-label="Chart time window"><option value="60">Last minute</option><option value="300">Last 5 min</option></select></div>
+<select hidden id="source" aria-label="Event source"><option>All</option><option>HTTP</option><option>Deployment</option></select></div>
+<nav><button class="selected">Overview</button><button>Learning</button><button>Versions</button><button>Event log</button><button hidden id="research">Research</button></nav>
+<div id="content">Waiting for the first sample…</div>
+<footer id="foot"></footer></main>
+<script>
+const $=id=>document.getElementById(id)
+const fmt=n=>n==null?'—':typeof n==='number'?n.toLocaleString('en-US',{maximumFractionDigits:5}):n
+const clock=t=>new Date(t*1000).toLocaleTimeString('en-GB')
+const version=id=>!id?'—':/^0{64}$/.test(id)?'Base model':/^[a-f0-9]{64}$/.test(id)?'<code title="'+id+'">'+id.slice(0,12)+'</code>':'Unknown'
+const tag=(s,c='')=>'<span class="tag '+c+'">'+s+'</span>'
+const box=(title,body)=>'<article><h2>'+title+'</h2>'+body+'</article>'
+const grid=(body,kind='')=>'<div class="grid '+kind+'">'+body+'</div>'
+const card=(title,n,u,h)=>'<article><div class="muted">'+title+'</div><div class="big">'+fmt(n)+'<small>'+u+'</small></div><small>'+h+'</small></article>'
+const rows=data=>'<dl>'+data.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+fmt(v)+'</dd></div>').join('')+'</dl>'
+const table=(heads,body,empty='No events yet.')=>body.length?'<div class="scroll"><table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+body.map(r=>'<tr>'+r.map(x=>'<td>'+fmt(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="empty">'+empty+'</p>'
+let tab=0, data, paused=false, busy=false, filter='All'
+function chart(){
+ const svg=$('chart')
+ if(!svg)return
+ const width=svg.clientWidth, seconds=+$('window').value, metric=+$('series').value
+ const points=data.history.filter(r=>r[0]>=data.at-seconds && r[metric]!=null)
+ const max=Math.max(4,Math.ceil(Math.max(...points.map(r=>r[metric]))/4)*4)
+ const x=t=>55+(width-72)*(1-(data.at-t)/seconds), y=v=>201-182*v/max
+ const path=points.map(r=>x(r[0])+','+y(r[metric])).join(' ')
+ let html='<defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#7762ed" stop-opacity=".24"/><stop offset="1" stop-color="#7762ed" stop-opacity=".02"/></linearGradient></defs>'
+ for(let i=0;i<=4;i++){
+  const v=max*i/4,b=y(v)
+  html+='<path d="M55 '+b+'H'+(width-17)+'" stroke="#e4e7f0" stroke-dasharray="4 4"/><text x="44" y="'+(b+4)+'" text-anchor="end">'+fmt(v)+'</text>'
+  if(width>460||i%2===0)html+='<text x="'+x(data.at-seconds*i/4)+'" y="225" text-anchor="middle">'+(i?'−'+seconds*i/4+'s':'Now')+'</text>'
+ }
+ if(points.length){
+  html+='<polygon fill="url(#shade)" points="'+x(points[0][0])+',201 '+path+' '+(width-17)+',201"/><polyline points="'+path+'" fill="none" stroke="#604cda" stroke-width="2.5" stroke-linejoin="round"/>'
+  for(const r of points)html+='<circle cx="'+x(r[0])+'" cy="'+y(r[metric])+'" r="4" fill="#604cda" opacity="'+(r===points.at(-1)?1:0)+'"><title>'+clock(r[0])+' · '+r[metric]+'</title></circle>'
+ }
+ svg.innerHTML=html
+}
+function render(){
+ if(!data)return
+ const {total:t,deployment:d,workers:w}=data
+ const mode=d?d.mode+(d.paused?' · paused':''):'Detached'
+ const phase=!d?'Detached':d.training?'Training · '+d.elapsed+' s':d.staging?'Staging':d.quality_pending?'Quality checks':d.canary?'Canary':d.paused?'Paused':d.mode==='off'?'Off':'Idle'
+ $('model').textContent=data.model+'   ·   '+w.length+' worker'+(w.length===1?'':'s')+'   ·   '+(w.length-t.failed)+' available'
+ $('foot').textContent='Sampled '+clock(data.at)+'  ·  Uptime '+fmt(data.uptime)+' s  ·  Read only  ·  Updates every second'
+ $('research').hidden=!Object.hasOwn(data,'research')
+ $('source').hidden=tab!==3
+ document.querySelector('.actions').style.display=tab===0?'flex':'none'
+ const active=rows([['Active version',version(d?.version)],['Fallback',version(d?.fallback)],['Trial',version(d?.trial)],['Learning mode',mode],['Current phase',tag(phase)],['Rollbacks',d?.rollbacks]])
+ let body=''
+ if(tab===4){
+  const r=data.research
+  if(!r)body=box('Research snapshot unavailable','<p class="empty">Waiting for a valid local summary. Serving metrics remain available.</p>')
+  else{
+   const label=c=>({repeat:'Repeated',varied:'Varied',plain:'Ordinary',paired:'Paired',opening:'Opening token',continuation:'Full suffix',distilled:'Verified retry',first:'First error',later:'First + later errors',prefix:'Operation prefix'}[c.variant]||version(c.adapter))+(c.seed==null?'':' · seed '+c.seed)
+   const names={training:'Original training',alternate:'Alternate wording',restated_test:'New · Restated',held:'Held out',secondary:'Secondary',cross:'Wording × coefficients',fresh:'Fresh prompts',retention:'Earlier tasks',scope_train:'Training · Free',scope_train_guided:'Training · Guided',scope_free:'New · Free',scope_guided:'New · Guided'}
+   body='<p class="muted">Offline experiments · File updated '+new Date(r.at*1000).toLocaleString()+' · Results do not change the serving version. Compare loss on the same target tokens only.</p>'
+   +grid(box('Candidate fits',table(['Variant','Candidate','Parent','Rank','Steps','Targets','Protected rows','Initial NLL','Final NLL','Loss reduction','Fit · s','Quality gate'],r.candidates.map(c=>[label(c),version(c.adapter),version(c.parent),c.rank,c.steps,c.targets,c.protected,c.initial,c.final,c.initial-c.final,c.seconds,c.gate==null?tag('Pending'):c.gate?tag('Passed','good'):tag('Rejected','bad')]))))
+   +box('Answer changes',table(['Candidate','Panel','Cases','Before','After','Gains','Losses','Net change'],r.candidates.flatMap(c=>Object.entries(c.panels).map(([k,p])=>[label(c),k==="fresh"&&c.retry&&c.panels.scope_free?"Direct → verified retry":names[k],p.total,p.before,p.before+p.gains-p.losses,tag(p.gains,'good'),p.losses?tag(p.losses,'bad'):0,p.gains-p.losses])),'Waiting for evaluation results.'))
+   const corrections=r.candidates.filter(c=>c.corrections)
+   if(corrections.length)body+=grid(box('Learning from verified retries',table(['Candidate','Whole sums','Whole differences','One term · add','One term · subtract','Target tokens correct','Original failures repaired'],corrections.map(c=>{
+    const p=c.corrections
+    return [label(c),p.sum,p.difference,p.one_add,p.one_sub,p.decisions,p.repaired]
+   }))+'<p class="muted">Each selected failure contributes one target token. Repairs require a correct complete answer to the original prompt without a retry.</p>'))
+   const teachers=r.candidates.filter(c=>c.teacher)
+   if(teachers.length)body+=grid(box('Verified token predictions',table(['Candidate','Tokens','Correct tokens','Mean NLL','Opening tokens','Correct openings','Opening NLL'],teachers.map(c=>{
+    const p=c.teacher
+    return [label(c),p.tokens,p.hits,p.nll,p.openings,p.opening_hits,p.opening_nll]
+   }))+'<p class="muted">Each prediction uses the verified prefix. A correct opening can still lead to a wrong answer during free generation.</p>'))
+   const pairs=r.candidates.flatMap(c=>Object.entries(c.panels).filter(([k])=>k.startsWith('scope_')).map(([k,p])=>[label(c),names[k],p.total/2,p.whole,p.term,p.parent_both,p.both,p.swaps,p.unsupported]))
+   if(pairs.length)body+=grid(box('Multiplication scope',table(['Candidate','Panel','Pairs','Whole correct','One term correct','Parent both','Candidate both','Opposite answer','Unsupported'],pairs)+'<p class="muted">Each pair changes which terms are multiplied. Guided prompts include the start of the expression. Opposite answers solve the other instruction.</p>'))
+   const retries=r.candidates.filter(c=>c.retry)
+   if(retries.length)body+=grid(box('Verified retry · Fresh prompts',table(['Candidate','Prompts','Before retry','Extra attempts','Unsupported','Repaired','Final passes','Positions processed'],retries.map(c=>{
+    const p=c.panels.fresh,v=c.retry
+    return [label(c),p.total,p.before,v.extra,v.unsupported,v.repaired,p.before+v.repaired,v.processed]
+   }))))
+  }
+ }else if(tab===0){
+  body=grid(card('Output rate',t.rate,'tok/s',fmt(t.tokens)+' tokens generated')+card('Active requests',t.active,'',fmt(t.queued)+' queued · '+t.waiting+' awaiting dispatch')+card('First token · p95',t.first_ms,'ms',t.first_samples+' recent sample'+(t.first_samples===1?'':'s'))+card('KV reserved',t.capacity?+(100*t.reserved/t.capacity).toFixed(1):null,'%',fmt(t.reserved)+' / '+fmt(t.capacity)+' positions'),'cards')
+  +grid(box($('series').selectedOptions[0].textContent,'<svg id="chart" fill="currentColor" font-size="11" role="img" aria-label="Recent runtime measurements"></svg>')+box('Deployment',active),'split')
+  +box('Workers',table(['Worker','Status','Active','Queued','Pending prefill','Peak active','Peak batch','Batches','KV bytes/token','Reused positions'],w.map((r,i)=>['#'+(i+1),r.failed?tag('Failed','bad'):tag('Ready','good'),r.active,r.queued,r.pending_prefill,r.peak_active,r.peak_batch,r.batches,r.bytes_per_token,r.hits])))
+  +grid(box('Requests',rows([['Accepted',t.accepted],['Completed',t.completed],['Completion p95 · ms',t.end_ms],['Cancelled',t.cancelled],['Rejected · HTTP 429',t.rejected],['Tenant / dispatch / queue / prefill / other',[t.rejected_tenant,t.rejected_dispatch,t.rejected_queue,t.rejected_pending,t.rejected_other].join(' / ')]]))+box('Engine totals',rows([['Processed positions',t.processed],['Resident positions',t.resident],['Resident KV · MiB',t.resident_mib],['Reserved KV · MiB',t.reserved_mib],['KV capacity · MiB',t.capacity_mib],['Reused positions',t.hits],['HTTP slots',t.limit],['Cancelled prompt tokens',t.cancelled_prompt_tokens],['Cancelled output tokens',t.cancelled_generated_tokens]])),'split')
+  const v=data.verified_retries
+  if(v)body+=grid(box('Verified retries · Dedicated engines',rows([
+   ['Completed answers',v.completed],['Retried answers',v.retried],['Verified replacements',v.repaired],
+   ['Original kept after retry',v.retried-v.repaired],['Extra attempts',v.extra_attempts],
+   ['Extra generated tokens',v.extra_tokens],['Ready p95 · ms',v.ready_ms],['Recent samples',v.samples]
+  ])+'<p class="muted">Measured from initial submission through verification. Unchanged answers can still be incorrect.</p>'))
+ }else if(tab===1&&d){
+  const f=d.fits[0]
+  body=grid(card('Learning mode',mode,'',phase)+card('Pending records',d.pending,'',d.records+' retained')+card('Latest training loss',f?.training_nll,'NLL','Initial '+fmt(f?.initial_nll))+card('Held-out net wins',f?.net_wins,'','Across '+fmt(f?.held_out_count)+' cases'),'cards')
+  +grid(box('Training history',table(['Finished','Candidate','Parent','Targets','Replay','Steps','Initial NLL','Final NLL','Loss reduction','Replay KL','Time · ms'],d.fits.map(r=>[clock(r.at),version(r.digest),version(r.parent),r.targets,r.replay,r.steps,r.initial_nll,r.training_nll,r.initial_nll!=null&&r.training_nll!=null?r.initial_nll-r.training_nll:null,r.mean_replay_kl,r.duration_ms]),'No completed fits from this deployment. Training loss is reported when a fit finishes.'))
+  +box('Independent evaluation',table(['Candidate','Checks','Repaired','Training losses','Net wins','Held-out losses','NLL gain','Retention losses','Retention Δ NLL','p95 · ms','Peak MiB'],d.fits.map(r=>[version(r.digest),r.passed==null?'Pending':r.passed?tag('Passed','good'):tag('Rejected','bad'),fmt(r.repaired_cases)+' / '+fmt(r.training_count),r.training_losses,fmt(r.net_wins)+' / '+fmt(r.held_out_count),r.held_out_losses,r.nll_gain,fmt(r.lost_cases)+' / '+fmt(r.retention_count),r.retention_nll_increase,r.p95_ms,r.peak_bytes==null?null:r.peak_bytes/1048576]),'No candidates yet. A lower training loss alone cannot qualify a version for release.')))
+ }else if(tab===2&&d){
+  const l=d.last_rollback
+  body=grid(box('Deployment',active)+box('Release checks',rows([['Revision',d.revision],['Checks passed',d.quality_passed],['Checks failed',d.quality_failed],['Diverted',d.quality_diverted],['Healthy canaries per worker',d.trial?d.healthy.join(', '):null],['Required per worker',d.minimum]])),'split')
+  +box('Last rollback',l?rows([['Time',clock(l.at)],['Reason',l.reason],['Withdrawn',version(l.withdrawn)],['Restored',version(l.restored)]]):'<p class="empty">No rollback recorded in this process.</p>')
+ }else if(tab!==3)body=box('Deployment unavailable','<p class="empty">This engine has no attached learning controller.</p>')
+ if(tab===2||tab===3){
+  const log=[...(d?.audit||[]),...(tab===3?data.events:[])].sort((a,b)=>b[0]-a[0]).filter(r=>tab!==3||filter==='All'||(filter==='HTTP')===(r[2]==='HTTP'))
+  body+=grid(box(tab===2?'Deployment history':'Recent events',table(['Time','Source / mode','Action','Revision','Count','Active version'],log.map(([at,n,m,a,v])=>[clock(at),m,a.replaceAll('_',' '),v?n:null,v?null:n,version(v)]))))
+ }
+ const scroll=[...document.querySelectorAll('.scroll')].map(el=>el.scrollLeft)
+ $('content').innerHTML=body
+ document.querySelectorAll('.scroll').forEach((el,i)=>el.scrollLeft=scroll[i]||0)
+ chart()
+}
+async function refresh(){
+ if(paused||busy)return
+ busy=true
+ try{
+  const response=await fetch('/dashboard/data',{cache:'no-store',signal:AbortSignal.timeout(4500)})
+  if(!response.ok)throw Error()
+  const next=await response.json()
+  if(!paused){data=next;render();$('save').disabled=false;$('status').className='tag good';$('status').textContent='● Live'}
+ }catch{if(!paused){$('status').className='tag bad';$('status').textContent='Disconnected'}}
+ finally{busy=false}
+}
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{
+ document.querySelector('.selected').classList.remove('selected');b.classList.add('selected');tab=i;render()
+})
+$('pause').onclick=()=>{
+ paused=!paused;$('pause').textContent=paused?'Resume':'Pause'
+ $('status').textContent=paused?'Paused':'Connecting';$('status').className='tag';refresh()
+}
+$('save').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+ a.download='slie-'+Math.floor(data.at)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('source').onchange=()=>{filter=$('source').value;render()}
+$('series').onchange=render;$('window').onchange=render;window.onresize=chart
+refresh();setInterval(refresh,1000)
+</script></html>

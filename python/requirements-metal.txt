@@ -1,0 +1,2 @@
+-r requirements-ci.txt
+mlx==0.33.0

@@ -1,0 +1,4 @@
+#pragma once
+static constexpr char metal_source[] = R"slie_shader(
+@SLIE_METAL_SOURCE@
+)slie_shader";
